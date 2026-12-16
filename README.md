@@ -24,6 +24,12 @@ screenshots. Data lives in `%APPDATA%\SMENA\` as plain JSON.
 - **Passive capture** — a 5-second poller records the active window into blocks
   by itself. Manual timer is optional; while it runs, auto capture pauses
   (no double counting).
+- **Manual timer is visible** — while it runs, the dashboard and widget chips
+  read **MANUAL** (accent frame, honest footer), the working card names the task,
+  and "Start with time…" previews when the session will start.
+- **One count for widget and dashboard** — a block counts in full on the day it
+  overlaps; deleted tasks' time goes to Unsorted, closed tasks with time today
+  stay on the widget board marked "(closed)".
 - **Tasks + keywords** — a task lists comma-separated keywords; the window title
   outranks the process name, the longest keyword wins. No match → the block lands
   in **Unsorted**, nothing is lost.
@@ -37,6 +43,8 @@ screenshots. Data lives in `%APPDATA%\SMENA\` as plain JSON.
   closes the block at that exact moment; the lock screen is never recorded.
 - **Assignment tools** — click a block to assign it, merge all Unsorted into one
   task, split sessions, edit blocks after the fact, or reset Unsorted to zero.
+  In Quick Actions drag a row onto another: Unsorted onto a task re-buckets the
+  time, task onto a task merges it (with confirmation).
 - **Instant search** — Ctrl+K (or the magnifier in the header) searches the whole
   history: tasks, projects, window titles, notes. Space-separated words must all
   match; Enter jumps to the day of the hit's last activity.
@@ -57,8 +65,9 @@ screenshots. Data lives in `%APPDATA%\SMENA\` as plain JSON.
 - **Themes**: SMENA dark plus Blender / Maya / Houdini / Nuke / DaVinci / Unreal /
   Substance looks (Settings → Appearance)
 - **Task colors**: pick an accent color per task — stats, timeline and the widget follow it
-- **Widget**: compact always-available window with a live clock, task stopwatches,
-  quick add and a day strip
+- **Widget**: three variants — classic / minimal / board, switched by the button
+  in the header and remembered; live clock, task stopwatches, quick add and a day strip
+- **Version badge**: dashboard and widget headers show the build version
 - **Tray**: live status tooltip, pause/resume, manual timer, exit
 
 ## Download
