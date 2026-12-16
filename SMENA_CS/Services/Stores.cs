@@ -7,6 +7,35 @@ using SMENA.Models;
 
 namespace SMENA.Services
 {
+    /// <summary>
+    /// Corrupt store handling: keep the unreadable file next to the original and log it,
+    /// so a failed read never ends as a silent overwrite with an empty store.
+    /// </summary>
+    internal static class CorruptFile
+    {
+        public static void Quarantine(string path, Exception ex)
+        {
+            var dir = Path.GetDirectoryName(path) ?? ".";
+            var name = Path.GetFileName(path);
+            var dest = Path.Combine(dir, $"{name}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}");
+            try
+            {
+                if (File.Exists(path))
+                {
+                    try { File.Move(path, dest, true); }
+                    catch { File.Copy(path, dest, true); }   // locked file: keep a copy, never lose the bytes
+                }
+            }
+            catch { /* best effort */ }
+            try
+            {
+                File.AppendAllText(Path.Combine(dir, "error.log"),
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {name} unreadable, kept as {Path.GetFileName(dest)}: {ex.Message}\n");
+            }
+            catch { /* best effort */ }
+        }
+    }
+
     /// <summary>Task/keyword matching: window title or process name -> TrackedTask. Longest keyword wins.</summary>
     public class Matcher
     {
@@ -69,8 +98,9 @@ namespace SMENA.Services
                 if (File.Exists(FilePath))
                     Current = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
             }
-            catch
+            catch (Exception ex)
             {
+                CorruptFile.Quarantine(FilePath, ex);
                 Current = new Settings();
             }
         }
@@ -114,8 +144,9 @@ namespace SMENA.Services
                     if (s != null) { Projects = s.Projects; Tasks = s.Tasks; Rules = s.Rules; }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                CorruptFile.Quarantine(FilePath, ex);
                 Projects = new List<Project>();
                 Tasks = new List<TrackedTask>();
                 Rules = new List<Rule>();
@@ -158,8 +189,9 @@ namespace SMENA.Services
                 if (File.Exists(FilePath))
                     Blocks = JsonSerializer.Deserialize<List<ActivityBlock>>(File.ReadAllText(FilePath)) ?? new List<ActivityBlock>();
             }
-            catch
+            catch (Exception ex)
             {
+                CorruptFile.Quarantine(FilePath, ex);
                 Blocks = new List<ActivityBlock>();
             }
             // IsOpen blocks are preserved (recovery prompt decides their fate); nothing is lost.

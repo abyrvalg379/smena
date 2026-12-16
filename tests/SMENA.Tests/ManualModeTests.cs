@@ -71,6 +71,25 @@ namespace SMENA.Tests
             Assert.InRange(block.Start, before.AddHours(-1).AddMinutes(-1), before.AddHours(-1).AddMinutes(1));
             Assert.False(_vm.IsManual);
         }
+
+        [Fact]
+        public void Pausing_During_Manual_Saves_The_Block_Instead_Of_Dropping_It()
+        {
+            var proj = new Project { Name = "P" };
+            var task = new TrackedTask { ProjectId = proj.Id, Name = "fw189" };
+            _store.Projects.Add(proj);
+            _store.Tasks.Add(task);
+            _store.Save();
+
+            Assert.True(_vm.StartManualWithOffset(task.Id, "01:00"));
+            _vm.TogglePause();
+
+            var block = Assert.Single(_log.Blocks.Where(b => b.Process == "manual"));
+            Assert.Equal(task.Id, block.TaskId);
+            Assert.Equal(TimeSpan.FromMinutes(60), TimeSpan.FromTicks((block.End - block.Start).Ticks).RoundToMinutes());
+            Assert.False(_vm.IsManual);
+            Assert.True(_vm.IsPaused);
+        }
     }
 
     internal static class TimeSpanTestExt

@@ -30,7 +30,7 @@ namespace SMENA.Tests
         {
             Assert.Empty(Search.Query(Blocks(), new[] { Tb3 }, new[] { Admin, Rig }, ""));
             Assert.Empty(Search.Query(Blocks(), new[] { Tb3 }, new[] { Admin, Rig }, "   "));
-            Assert.Empty(Search.Query(Blocks(), new[] { Tb3 }, new[] { Admin, Rig }, null));
+            Assert.Empty(Search.Query(Blocks(), new[] { Tb3 }, new[] { Admin, Rig }, null!));
         }
 
         [Fact]

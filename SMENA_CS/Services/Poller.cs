@@ -50,7 +50,7 @@ namespace SMENA.Services
             IsPaused = paused;
             if (paused)
             {
-                if (ManualMode) { ManualMode = false; ManualTaskId = null; ManualTaskName = ""; }
+                if (ManualMode) CloseManual(DateTime.Now);   // manual session is saved, never silently dropped
                 CloseOpen(DateTime.Now);
                 _log.Save();
             }
@@ -141,7 +141,13 @@ namespace SMENA.Services
         public void StopManual()
         {
             if (!ManualMode) return;
-            var end = DateTime.Now;
+            CloseManual(DateTime.Now);
+            Emit(TrackState.Recording);
+        }
+
+        /// <summary>Persist the running manual session as one block and leave manual mode.</summary>
+        private void CloseManual(DateTime end)
+        {
             if (end > ManualStart)
             {
                 _log.Add(new ActivityBlock
@@ -157,7 +163,6 @@ namespace SMENA.Services
             ManualMode = false;
             ManualTaskId = null;
             ManualTaskName = "";
-            Emit(TrackState.Recording);
         }
 
         public void Tick()
@@ -281,25 +286,7 @@ namespace SMENA.Services
         /// <summary>Close the open block and persist everything (app exit). A running manual timer is saved as a block.</summary>
         public void Shutdown()
         {
-            if (ManualMode)
-            {
-                var end = DateTime.Now;
-                if (end > ManualStart)
-                {
-                    _log.Add(new ActivityBlock
-                    {
-                        Start = ManualStart,
-                        End = end,
-                        Process = "manual",
-                        Title = ManualTaskName,
-                        TaskId = ManualTaskId,
-                        Assigned = "manual"
-                    });
-                }
-                ManualMode = false;
-                ManualTaskId = null;
-                ManualTaskName = "";
-            }
+            if (ManualMode) CloseManual(DateTime.Now);
             CloseOpen(DateTime.Now);
             _log.Save();
         }
@@ -317,6 +304,7 @@ namespace SMENA.Services
         private string GetProcessName(int pid)
         {
             if (_procCache.TryGetValue(pid, out var name)) return name;
+            if (_procCache.Count > 1024) _procCache.Clear();   // PID reuse: drop stale names eventually
             try { name = Process.GetProcessById(pid).ProcessName; }
             catch { name = "unknown"; }
             _procCache[pid] = name;

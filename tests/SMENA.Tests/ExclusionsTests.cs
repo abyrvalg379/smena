@@ -16,7 +16,7 @@ namespace SMENA.Tests
         [Fact]
         public void Parse_Null_Or_Empty_Gives_No_Patterns()
         {
-            Assert.Empty(Exclusions.Parse(null));
+            Assert.Empty(Exclusions.Parse(null!));
             Assert.Empty(Exclusions.Parse(""));
         }
 
@@ -38,7 +38,7 @@ namespace SMENA.Tests
         public void IsMatch_Miss_Returns_False()
         {
             Assert.False(Exclusions.IsMatch("bank", "blender", "t34_hull.blend — Blender"));
-            Assert.False(Exclusions.IsMatch(null, "blender", "anything"));
+            Assert.False(Exclusions.IsMatch(null!, "blender", "anything"));
         }
 
         [Fact]

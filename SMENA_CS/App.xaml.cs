@@ -58,7 +58,7 @@ namespace SMENA
                               || Environment.GetEnvironmentVariable("UCHET_ALLOW_MULTI") == "1";   // legacy alias
             // An isolated data dir gets its own mutex: demo and real instances may run side by side.
             var mutexName = isolated
-                ? @"Local\SMENA_SingleInstance_" + Math.Abs(DataDir.GetHashCode())
+                ? @"Local\SMENA_SingleInstance_" + StableHash(DataDir)
                 : @"Local\SMENA_SingleInstance";
             _singleInstance = new Mutex(true, mutexName, out bool createdNew);
             if (!createdNew && !allowMulti)
@@ -143,6 +143,14 @@ namespace SMENA
 
             if (!(config.Current.AutoStart && config.Current.StartMinimizedToTray))
                 widget.ShowWidget();
+        }
+
+        /// <summary>Stable hash for a data dir: string.GetHashCode is randomized per process in .NET Core,
+        /// so it cannot key a cross-process mutex.</summary>
+        private static string StableHash(string s)
+        {
+            var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s.ToLowerInvariant()));
+            return Convert.ToHexString(bytes, 0, 8);
         }
 
         /// <summary>02.10 rebrand: the Run-key autostart entry was "UCHET" — carry it over to "SMENA".</summary>

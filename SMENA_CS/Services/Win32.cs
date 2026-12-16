@@ -30,11 +30,11 @@ namespace SMENA.Services
 
         public static string GetWindowTitle(IntPtr hWnd)
         {
-            var sb = new StringBuilder(512);
-            int len = GetWindowText(hWnd, sb, 512);
+            var sb = new StringBuilder(1024);
+            int len = GetWindowText(hWnd, sb, sb.Capacity);
             if (len <= 0) return "";
             var title = sb.ToString();
-            return title.Length > 200 ? title.Substring(0, 200) : title;
+            return title.Length > 512 ? title.Substring(0, 512) : title;   // file paths sit at the tail of DCC titles
         }
 
         public static DateTime GetLastInputTime()

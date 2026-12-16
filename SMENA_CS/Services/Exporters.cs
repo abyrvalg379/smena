@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using SMENA.Models;
 
 namespace SMENA.Services
@@ -106,12 +107,20 @@ namespace SMENA.Services
             minutes >= 60 ? $"{(int)(minutes / 60)}h {Math.Round(minutes % 60):00}m" : $"{Math.Round(minutes):0}m";
 
         private static string Escape(string s) =>
-            (s ?? "").Contains(',') || (s ?? "").Contains('"') || (s ?? "").Contains('\n')
+            (s ?? "").Contains(',') || (s ?? "").Contains('"') || (s ?? "").Contains('\n') || (s ?? "").Contains('\r')
                 ? "\"" + s.Replace("\"", "\"\"") + "\""
                 : s ?? "";
 
-        private static string Json(string s) =>
-            (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", "");
+        /// <summary>JSON string body (without the surrounding quotes) — quotes, backslashes and control chars escaped.</summary>
+        private static string Json(string s)
+        {
+            var quoted = JsonSerializer.Serialize(s ?? "");
+            return quoted.Substring(1, quoted.Length - 2);
+        }
+
+        /// <summary>Markdown table cell: keep pipes and line breaks from breaking the row.</summary>
+        private static string Md(string s) =>
+            (s ?? "").Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
 
         private static string EscapeH(string s) =>
             (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
@@ -138,9 +147,9 @@ namespace SMENA.Services
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
-                sb.Append("  { \"project\": \"").Append(Escape(r.Project))
-                  .Append("\", \"task\": \"").Append(Escape(r.Task))
-                  .Append("\", \"phase\": \"").Append(Escape(r.Phase))
+                sb.Append("  { \"project\": \"").Append(Json(r.Project))
+                  .Append("\", \"task\": \"").Append(Json(r.Task))
+                  .Append("\", \"phase\": \"").Append(Json(r.Phase))
                   .Append("\", \"minutes\": ").Append(r.Minutes.ToString("0", CultureInfo.InvariantCulture))
                   .Append(" }");
                 if (i < rows.Count - 1) sb.Append(',');
@@ -153,13 +162,13 @@ namespace SMENA.Services
         public static void WriteTreeMd(string path, IReadOnlyList<(string Project, string Task, string Phase, double Minutes)> rows, string range)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("# SMENA report — ").Append(range).AppendLine();
+            sb.Append("# SMENA report — ").Append(range).AppendLine();
             sb.AppendLine("| Project | Task | Phase | Minutes | Hours |");
             sb.AppendLine("|---------|------|-------|--------:|------:|");
             foreach (var r in rows)
-                sb.Append("| ").Append(r.Project)
-                  .Append(" | ").Append(r.Task)
-                  .Append(" | ").Append(string.IsNullOrEmpty(r.Phase) ? "—" : r.Phase)
+                sb.Append("| ").Append(Md(r.Project))
+                  .Append(" | ").Append(Md(r.Task))
+                  .Append(" | ").Append(string.IsNullOrEmpty(r.Phase) ? "—" : Md(r.Phase))
                   .Append(" | ").Append(r.Minutes.ToString("0", CultureInfo.InvariantCulture))
                   .Append(" | ").Append((r.Minutes / 60.0).ToString("0.00", CultureInfo.InvariantCulture))
                   .AppendLine(" |");

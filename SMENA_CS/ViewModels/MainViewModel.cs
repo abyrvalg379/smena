@@ -388,7 +388,7 @@ namespace SMENA.ViewModels
                 ToggleManualFor(row.TaskId);
                 return;
             }
-            var any = _store.Tasks.FirstOrDefault();
+            var any = _store.ActiveTasks().FirstOrDefault();
             if (any == null) { StatusText = "No tasks yet — add one first."; return; }
             ToggleManualFor(any.Id);
         }
@@ -441,6 +441,7 @@ namespace SMENA.ViewModels
         {
             _poller.SetPaused(!_poller.IsPaused);
             OnPropertyChanged(nameof(IsPaused));
+            OnPropertyChanged(nameof(IsManual));
             RefreshStatus(null);
             RefreshAll();
         }
