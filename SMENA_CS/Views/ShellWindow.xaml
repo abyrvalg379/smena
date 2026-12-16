@@ -166,7 +166,11 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="SMENA" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="SMENA" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                            <TextBlock Text="{Binding VersionLabel}" FontSize="10" Foreground="{DynamicResource FgDim}"
+                                       VerticalAlignment="Center" Margin="6,1,0,0"/>
+                        </StackPanel>
                         <TextBlock Text="Time well spent." FontSize="9" Foreground="{DynamicResource FgDim}"/>
                     </StackPanel>
                 </StackPanel>
@@ -236,8 +240,37 @@
 
                 <StackPanel Grid.Row="2" Margin="16,10,12,12">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,7,0" Fill="{DynamicResource Green}"/>
-                        <TextBlock Text="Tracking active" FontSize="11" Foreground="{DynamicResource FgDim}"/>
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,7,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource Green}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource Orange}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource Accent}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock FontSize="11" Foreground="{DynamicResource FgDim}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Tracking active"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                            <Setter Property="Text" Value="Tracking paused"/>
+                                        </DataTrigger>
+                                        <!-- last wins: manual sleeps the auto poller, it must be named -->
+                                        <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                            <Setter Property="Text" Value="Manual timer — auto capture paused"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                     <TextBlock FontSize="10" Foreground="{DynamicResource FgDim}" Margin="0,3,0,0">
                         <Run Text="Auto mode: "/><Run Text="{Binding AutoModeLabel, Mode=OneWay}"/>
@@ -363,8 +396,18 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{Binding TaskBrush}"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" Margin="8,0,10,0"
-                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="12" Margin="8,0,10,0"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Archived}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource FgDim}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Grid.Column="2" Text="{Binding TotalText}" FontSize="10"
                                                Foreground="{DynamicResource FgDim}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <Button Grid.Column="3" Click="CloseTaskQuick_Click" Content="&#xE73E;"
@@ -378,6 +421,7 @@
                                                         <MultiDataTrigger.Conditions>
                                                             <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True"/>
                                                             <Condition Binding="{Binding IsTask}" Value="True"/>
+                                                            <Condition Binding="{Binding Archived}" Value="False"/>
                                                         </MultiDataTrigger.Conditions>
                                                         <Setter Property="Visibility" Value="Visible"/>
                                                     </MultiDataTrigger>

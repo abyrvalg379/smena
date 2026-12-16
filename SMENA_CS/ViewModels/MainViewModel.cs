@@ -101,6 +101,7 @@ namespace SMENA.ViewModels
                 _selectedDate = value.Date;
                 OnPropertyChanged(nameof(SelectedDate));
                 OnPropertyChanged(nameof(SelectedDateLabel));
+                OnPropertyChanged(nameof(TodayCardTitle));
                 RebuildDay();
                 RebuildVisuals();
                 RebuildApplications();
@@ -110,6 +111,10 @@ namespace SMENA.ViewModels
 
         public string SelectedDateLabel =>
             SelectedDate == DateTime.Today ? $"Today, {SelectedDate:dd MMM yyyy}" : SelectedDate.ToString("ddd, dd MMM yyyy");
+
+        /// <summary>The stat card title: "Today" only when it really is today — the card follows the selected day.</summary>
+        public string TodayCardTitle =>
+            SelectedDate == DateTime.Today ? "Today" : SelectedDate.ToString("ddd, dd MMM");
 
         public void PrevDay() => SelectedDate = SelectedDate.AddDays(-1);
         public void NextDay() => SelectedDate = SelectedDate.AddDays(1);
@@ -193,7 +198,8 @@ namespace SMENA.ViewModels
             var total = blocks.Sum(b => (b.End - b.Start).TotalMinutes);
             LegendWorking = FormatSpan(TimeSpan.FromMinutes(total));
             LegendUnsorted = FormatSpan(TimeSpan.FromMinutes(
-                blocks.Where(b => b.TaskId == null).Sum(b => (b.End - b.Start).TotalMinutes)));
+                blocks.Where(b => b.TaskId == null || _store.Tasks.All(t => t.Id != b.TaskId))
+                    .Sum(b => (b.End - b.Start).TotalMinutes)));
 
             // honest idle: gaps inside the observed window (first block start → day end/now)
             double idle = 0;
@@ -205,7 +211,7 @@ namespace SMENA.ViewModels
             }
             LegendIdle = FormatSpan(TimeSpan.FromMinutes(idle));
 
-            DonutItems = Aggregation.BuildTree(blocks, _store.Projects, _store.Tasks, includeArchived: false)
+            DonutItems = Aggregation.BuildTree(blocks, _store.Projects, _store.Tasks, includeArchived: true)   // same rule as the bars — freshly closed tasks keep their time visible
                 .Select(n => new Controls.DonutItem
                 {
                     Value = n.Minutes,
@@ -215,7 +221,14 @@ namespace SMENA.ViewModels
                 .ToList();
 
             var open = _log.Blocks.LastOrDefault(b => b.IsOpen);
-            if (open != null)
+            if (_poller.ManualMode)
+            {
+                // manual creates no block until stopped — the hero must still name its task
+                var mt = _poller.ManualTaskId == null ? null : _store.Tasks.FirstOrDefault(x => x.Id == _poller.ManualTaskId);
+                WorkingTaskName = mt?.Name ?? "Unsorted";
+                WorkingProjectName = _store.ProjectName(mt?.ProjectId ?? Guid.Empty) ?? "";
+            }
+            else if (open != null)
             {
                 var t = open.TaskId == null ? null : _store.Tasks.FirstOrDefault(x => x.Id == open.TaskId);
                 WorkingTaskName = t?.Name ?? "Unsorted";
@@ -348,6 +361,16 @@ namespace SMENA.ViewModels
         }
 
         public string AutoModeLabel => _config.Current.AutoMode ? "ON" : "OFF";
+
+        /// <summary>Header version badge — derived from the assembly, one source in csproj.</summary>
+        public string VersionLabel
+        {
+            get
+            {
+                var v = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
+                return v == null ? "" : $"v{v.Major}.{v.Minor}";
+            }
+        }
 
         public void SaveSessionNote()
         {
@@ -793,6 +816,7 @@ namespace SMENA.ViewModels
                 StatusLine = "idle";
             }
             IsRunning = _poller.ManualMode || _activeSessionStart != null;
+            OnPropertyChanged(nameof(IsManual));   // computed property: chip triggers only refresh via this per-tick notify
         }
 
         private void RebuildTimerRows()
@@ -802,11 +826,16 @@ namespace SMENA.ViewModels
             var todayStart = DateTime.Today;
             var todayEnd = todayStart.AddDays(1);
 
+            // one bucket rule for every surface (widget rows, header total, bars, donut):
+            // a block counts IN FULL on the day it overlaps — never clipped at midnight
+            bool Bucket(Guid? id, ActivityBlock b) => id == null
+                ? b.TaskId == null || _store.Tasks.All(t => t.Id != b.TaskId)   // Unsorted absorbs deleted tasks' time
+                : b.TaskId == id;
             double TodaySum(Guid? id) => closed
-                .Where(b => b.TaskId == id && b.End > todayStart && b.Start < todayEnd)
-                .Sum(b => Overlap(b, todayStart, todayEnd));
+                .Where(b => Bucket(id, b) && b.End > todayStart && b.Start < todayEnd)
+                .Sum(b => (b.End - b.Start).TotalMinutes);
             double TotalSum(Guid? id) => closed
-                .Where(b => b.TaskId == id)
+                .Where(b => Bucket(id, b))
                 .Sum(b => (b.End - b.Start).TotalMinutes);
 
             var open = ordered.LastOrDefault(b => b.IsOpen);
@@ -818,8 +847,13 @@ namespace SMENA.ViewModels
 
             var desired = new List<(Guid? key, string name, string proj)>();
             foreach (var p in _store.Projects)
-                foreach (var t in _store.ActiveTasks().Where(t => t.ProjectId == p.Id))
+                foreach (var t in _store.Tasks.Where(t => t.ProjectId == p.Id))
+                {
+                    // closed tasks stay on the board while they still own time today —
+                    // otherwise the header total would not add up from the rows
+                    if (t.ArchivedAt != null && TodaySum(t.Id) <= 0) continue;
                     desired.Add((t.Id, t.Name, p.Name));
+                }
             desired.Add((null, "Unsorted", ""));
 
             var alive = new HashSet<Guid?>();
@@ -995,13 +1029,6 @@ namespace SMENA.ViewModels
                     Total = r.Total < 1 ? "" : FormatSpan(TimeSpan.FromMinutes(r.Total))
                 });
             }
-        }
-
-        private static double Overlap(ActivityBlock b, DateTime from, DateTime to)
-        {
-            var end = b.End < to ? b.End : to;
-            var start = b.Start > from ? b.Start : from;
-            return Math.Max(0, (end - start).TotalMinutes);
         }
 
         private string TaskName(Guid? id)

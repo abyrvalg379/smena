@@ -9,7 +9,14 @@ namespace SMENA.ViewModels
         public Guid? TaskId { get; init; }
 
         private string _name = "";
-        public string Name { get => _name; set { _name = value; OnPropertyChanged(nameof(Name)); } }
+        public string Name
+        {
+            get => _name;
+            set { _name = value; OnPropertyChanged(nameof(Name)); OnPropertyChanged(nameof(DisplayName)); }
+        }
+
+        /// <summary>Display form: closed tasks carry a marker — Name itself stays clean for rename.</summary>
+        public string DisplayName => Archived ? Name + "  (closed)" : Name;
 
         private string _project = "";
         public string Project { get => _project; set { _project = value; OnPropertyChanged(nameof(Project)); } }
@@ -44,7 +51,12 @@ namespace SMENA.ViewModels
         public event PropertyChangedEventHandler? PropertyChanged;
         private void OnPropertyChanged(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
 
-        public bool Archived { get; set; }
+        private bool _archived;
+        public bool Archived
+        {
+            get => _archived;
+            set { _archived = value; OnPropertyChanged(nameof(Archived)); OnPropertyChanged(nameof(DisplayName)); }
+        }
 
         /// <summary>False for the Unsorted bucket row — it has no task to close.</summary>
         public bool IsTask => TaskId != null;

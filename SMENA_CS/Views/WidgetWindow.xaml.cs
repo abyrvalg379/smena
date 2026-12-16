@@ -290,6 +290,17 @@ namespace SMENA.Views
             }
         }
 
+        // live preview of the resulting session start — an offset silently moves the start
+        // hours back, which used to look exactly like "auto tracking is broken"
+        private void OffsetBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (TimeSpan.TryParseExact((OffsetBox.Text ?? "").Trim(), @"hh\:mm", null, out var ts) &&
+                ts > TimeSpan.Zero && ts <= TimeSpan.FromHours(24))
+                OffsetPreview.Text = $"session will start at {DateTime.Now - ts:HH:mm} today";
+            else
+                OffsetPreview.Text = "";
+        }
+
         private void QuickBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter || sender is not TextBox tb) return;

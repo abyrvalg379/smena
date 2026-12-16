@@ -91,6 +91,11 @@
                                                     <Setter Property="Text" Value="WORKING"/>
                                                     <Setter Property="Foreground" Value="{DynamicResource Green}"/>
                                                 </DataTrigger>
+                                                <!-- last wins over WORKING: manual must be loud -->
+                                                <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                                    <Setter Property="Text" Value="MANUAL"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
@@ -169,7 +174,7 @@
                                 </Button>
                                 <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{Binding TaskBrush}"
                                          VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TaskName" Grid.Column="2" Text="{Binding Name}" FontSize="12"
+                                <TextBlock x:Name="TaskName" Grid.Column="2" Text="{Binding DisplayName}" FontSize="12"
                                            Margin="6,0,0,0"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                                     <TextBlock.Style>
@@ -179,6 +184,9 @@
                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
                                                     <Setter Property="Foreground" Value="{DynamicResource Green}"/>
                                                     <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Archived}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource FgDim}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -254,6 +262,20 @@
                         </TextBlock>
                         <TextBlock Text="{Binding TodayTotal}" FontSize="11" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <Border Background="#12233B" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                ToolTip="Manual timer — the block is written when you stop it; auto capture is paused">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="MANUAL" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Accent}"/>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
 
@@ -279,7 +301,7 @@
                                 </Button>
                                 <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{Binding TaskBrush}"
                                          VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TaskName" Grid.Column="2" Text="{Binding Name}" FontSize="12"
+                                <TextBlock x:Name="TaskName" Grid.Column="2" Text="{Binding DisplayName}" FontSize="12"
                                            Margin="6,0,0,0"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                                     <TextBlock.Style>
@@ -289,6 +311,9 @@
                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
                                                     <Setter Property="Foreground" Value="{DynamicResource Green}"/>
                                                     <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Archived}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource FgDim}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -352,7 +377,8 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="⌗" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Accent}"
-                               VerticalAlignment="Center" Margin="4,0,0,0"/>
+                               VerticalAlignment="Center" Margin="4,0,0,0"
+                               ToolTip="{Binding VersionLabel}"/>
                     <Button Grid.Column="1" Style="{StaticResource IconBtn}" Click="CycleVariant_Click" Padding="4,3"
                             ToolTip="Widget layout: board → classic → minimal">
                         <TextBlock FontFamily="Segoe Fluent Icons" FontSize="10" Text="&#xE8AB;"/>
@@ -418,6 +444,20 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <Border Background="#12233B" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                            ToolTip="Manual timer — the block is written when you stop it; auto capture is paused">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="MANUAL" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Accent}"/>
+                    </Border>
                 </StackPanel>
 
                 <TextBlock Text="{Binding TodayTotal}" FontSize="11" FontWeight="SemiBold"
@@ -435,6 +475,10 @@
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsPaused}" Value="True">
                         <Setter Property="BorderBrush" Value="{DynamicResource Orange}"/>
+                    </DataTrigger>
+                    <!-- manual runs the clock while auto capture sleeps — it needs its own color -->
+                    <DataTrigger Binding="{Binding IsManual}" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -468,7 +512,11 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="SMENA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="SMENA" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                            <TextBlock Text="{Binding VersionLabel}" FontSize="9" Foreground="{DynamicResource FgDim}"
+                                       VerticalAlignment="Center" Margin="5,0,0,0"/>
+                        </StackPanel>
                         <TextBlock Text="Time well spent." FontSize="8" Foreground="{DynamicResource FgDim}" Margin="0,-1,0,0"/>
                     </StackPanel>
                 </StackPanel>
@@ -576,7 +624,9 @@
             <StackPanel>
                 <TextBlock Text="ALREADY DONE (HH:MM) — TIMER WILL CONTINUE FROM IT" FontSize="9" FontWeight="SemiBold"
                            Foreground="{DynamicResource FgDim}" Margin="0,0,0,6"/>
-                <TextBox x:Name="OffsetBox" Width="140" FontSize="13" FontFamily="Consolas" KeyDown="OffsetBox_KeyDown"/>
+                <TextBox x:Name="OffsetBox" Width="140" FontSize="13" FontFamily="Consolas" KeyDown="OffsetBox_KeyDown"
+                         TextChanged="OffsetBox_TextChanged"/>
+                <TextBlock x:Name="OffsetPreview" FontSize="10" Foreground="{DynamicResource FgDim}" Margin="0,6,0,0"/>
             </StackPanel>
         </Border>
     </Popup>
